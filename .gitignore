@@ -1,9 +1,11 @@
+
 # Application configuration files
 src/main/resources/application.properties
 src/main/resources/application-docker.properties
 
 # Docker Compose actual configuration
 docker-compose.yml
+docker-compose.yaml
 compose.yml
 
 # Environment variables
@@ -22,3 +24,4 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
+
