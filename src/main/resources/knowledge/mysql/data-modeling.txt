@@ -1,0 +1,21 @@
+DATABASE: MySQL
+TOPIC: Relational Data Modeling
+PURPOSE: Reference concepts relevant to query and index recommendations.
+
+1. STORAGE ENGINE
+InnoDB is the common transactional storage engine. It supports transactions, row-level locking, foreign keys, and clustered primary-key storage. Recommendations should identify the storage engine when behavior depends on it.
+
+2. PRIMARY KEYS
+InnoDB stores table rows organized by primary key. Primary-key width affects secondary-index storage because secondary indexes include the primary-key columns. Prefer a stable, appropriately sized key, while respecting domain requirements.
+
+3. NORMALIZATION
+Normalize to reduce duplication and update anomalies. Denormalization can improve selected reads but increases consistency and maintenance complexity. Use workload evidence before recommending it.
+
+4. FOREIGN KEYS AND CONSTRAINTS
+Foreign keys enforce relationships. Indexes are important for efficient foreign-key checks; InnoDB requires suitable indexes for foreign-key columns and may create one when needed. Do not remove constraints as a casual optimization.
+
+5. PARTITIONING
+Partitioning can help with manageability and pruning for suitable predicates. It has restrictions and operational trade-offs. Check server version and partitioning rules before recommending a design.
+
+6. TRANSACTIONS AND LOCKING
+Long transactions and broad updates can increase lock contention. Query advice should consider transaction scope, isolation level, indexes used by updates, and concurrent workload.

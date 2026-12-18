@@ -1,0 +1,21 @@
+DATABASE: PostgreSQL
+TOPIC: Relational Data Modeling
+PURPOSE: Reference concepts relevant to query and index recommendations.
+
+1. TABLES AND KEYS
+Use primary keys to identify rows. Foreign keys express referential integrity. Choose key types based on domain and access patterns; avoid recommending a key change without understanding application constraints.
+
+2. NORMALIZATION
+Normalization reduces avoidable duplication and update anomalies. Denormalization may improve selected read workloads but adds consistency and write complexity. Recommend it only with a clear workload reason.
+
+3. CONSTRAINTS
+NOT NULL, UNIQUE, CHECK, and FOREIGN KEY constraints protect data integrity. Constraints can also provide information useful to query planning in some situations. Do not remove constraints merely to improve a query.
+
+4. PARTITIONING
+Declarative partitioning can help manage very large tables and enable partition pruning when predicates constrain partition keys. Partitioning is not a universal performance improvement; choose keys and partition sizes based on workload and maintenance requirements.
+
+5. JSONB
+JSONB supports indexing and querying semi-structured data. GIN indexes can help selected containment and key-existence operations. Choose operator classes and indexes according to the actual operators used.
+
+6. TRANSACTIONS AND CONCURRENCY
+Transactions provide atomicity and consistency. Long-running transactions can retain old row versions and interfere with vacuum cleanup. Query recommendations should consider transaction duration and concurrency, not only isolated query latency.

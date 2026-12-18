@@ -1,0 +1,31 @@
+DATABASE: Apache Cassandra
+TOPIC: Query Diagnostics and Execution Behavior
+PURPOSE: Cassandra does not provide a relational EXPLAIN plan equivalent for ordinary CQL queries.
+
+1. IMPORTANT DIFFERENCE
+Do not treat Cassandra like PostgreSQL or MySQL. Cassandra query performance is strongly determined by partition-key design, data distribution, replication, consistency level, and distributed execution. There is no directly equivalent universal relational execution-plan tree for ordinary CQL reads.
+
+2. WHAT TO COLLECT
+Useful diagnostic context can include:
+- CQL statement and bound values (redact sensitive values).
+- CREATE TABLE output, primary key, and clustering order.
+- Existing secondary indexes or SAI definitions.
+- Cassandra version and topology.
+- Consistency level and replication factor.
+- Tracing output for a representative request.
+- Relevant node, table, and driver metrics.
+
+3. TRACING
+CQL tracing can expose coordinator and replica activity for a request. Tracing adds overhead and should be used selectively. Interpret events with knowledge of the cluster topology and version.
+
+4. TOMBSTONES
+Deletes and updates can create tombstones. Reads encountering many tombstones can become expensive. Investigate tombstone warnings, data model, deletion patterns, and compaction behavior before recommending changes.
+
+5. PARTITION SIZE AND HOTSPOTS
+Large partitions can cause memory and latency problems. Hot partitions can concentrate traffic on a small subset of nodes. Review partition key distribution and workload.
+
+6. SCANS AND FILTERING
+Queries requiring broad scans or ALLOW FILTERING may read much more data than returned. Diagnose using schema, query restrictions, tracing, and metrics.
+
+7. DIAGNOSTIC LIMITATIONS
+Tracing and metrics are not the same as a deterministic query plan. Do not invent plan nodes, cost values, or execution stages for Cassandra. Clearly state when supplied diagnostics are insufficient.

@@ -1,0 +1,36 @@
+DATABASE: MySQL
+TOPIC: Execution Plans
+PURPOSE: Explain common MySQL EXPLAIN output fields and access concepts.
+
+1. EXPLAIN
+EXPLAIN describes the optimizer's planned execution. Output format differs by MySQL version and selected format (traditional, JSON, TREE). EXPLAIN ANALYZE executes the statement and reports actual iterator timing and row information in supported versions.
+
+2. ACCESS TYPES
+- system / const: very small or uniquely identified access cases.
+- eq_ref: one matching row from a table for each combination of rows from preceding tables, typically using a unique index.
+- ref: non-unique index lookup.
+- range: index range scan.
+- index: full index scan.
+- ALL: full table scan.
+These labels need context. ALL is not automatically bad for a small table, and index is not automatically better than ALL.
+
+3. KEY FIELDS
+- possible_keys: indexes that may be considered.
+- key: index selected by the optimizer.
+- key_len: length of the key parts used.
+- rows: estimated rows examined.
+- filtered: estimated percentage passing a condition.
+- Extra: additional information such as Using filesort or Using temporary.
+Interpret fields with the server version and plan format.
+
+4. JOIN ORDER
+Traditional EXPLAIN lists tables in optimizer join order. Review which table is read first, access type, chosen key, estimated rows, and filtering. Poor estimates can produce an inefficient join order.
+
+5. FILESORT AND TEMPORARY
+Using filesort means MySQL uses a sorting operation; it does not necessarily mean disk files are used. Using temporary indicates an internal temporary table may be used. These are investigation clues, not automatic proof of a defect.
+
+6. ANALYZE CAREFULLY
+EXPLAIN ANALYZE executes the query. Use caution with statements that modify data or expensive queries. Compare estimated and actual rows and iterator timings.
+
+7. DIAGNOSTIC APPROACH
+Check table size, selectivity, index availability, join order, rows examined, sorting, temporary work, and statistics. Request the complete plan and schema when a fragment is insufficient.

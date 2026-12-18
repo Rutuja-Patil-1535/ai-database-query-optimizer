@@ -1,0 +1,33 @@
+DATABASE: Apache Cassandra
+TOPIC: Query Optimization and Data Modeling
+PURPOSE: Guidance for optimizing CQL workloads.
+
+1. QUERY-FIRST MODELING
+Start from the required application queries and design tables to serve them. Cassandra is not a general-purpose relational engine; avoid assuming arbitrary joins, subqueries, or ad hoc filtering are efficient or supported.
+
+2. PARTITION KEY
+Use partition-key equality to route reads to the relevant partition(s). Queries spanning many partitions can increase coordination and latency. Avoid hot partitions and excessively large partitions.
+
+3. CLUSTERING RESTRICTIONS
+Use clustering-column restrictions in supported key order and design clustering order around required retrieval patterns. Check exact CQL restrictions for the deployed Cassandra version.
+
+4. DENORMALIZATION
+It is common to maintain multiple tables containing duplicated data for different query patterns. This can make reads predictable but increases write complexity and consistency-management work. Explain these trade-offs.
+
+5. BATCHES
+Batches are not a general performance optimization. Use logged batches primarily for atomicity across partitions where appropriate, and avoid large cross-partition batches. A batch is not equivalent to a relational transaction.
+
+6. PAGINATION
+Use Cassandra paging mechanisms rather than attempting to retrieve enormous result sets in one request. Keep page state handling consistent with the driver and application.
+
+7. CONSISTENCY AND REPLICATION
+Read/write consistency levels affect latency, availability, and consistency guarantees. Recommendations must account for replication factor, topology, and application correctness requirements.
+
+8. FILTERING AND INDEXING
+Avoid treating ALLOW FILTERING or secondary indexes as universal fixes. Evaluate partition access, index implementation, selectivity, and distributed read cost. SAI availability and behavior depend on Cassandra version.
+
+9. DIAGNOSTICS
+Use tracing and relevant node/table metrics to investigate reads, tombstones, coordinator behavior, latency, and partition distribution. Do not infer a bottleneck from CQL text alone.
+
+10. SAFE PROCESS
+Request schema, primary key, query, indexes, Cassandra version, consistency level, and diagnostics. Preserve application semantics and explain any denormalization or write amplification.

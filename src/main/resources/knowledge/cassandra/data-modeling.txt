@@ -1,0 +1,27 @@
+DATABASE: Apache Cassandra
+TOPIC: Data Modeling
+PURPOSE: Core Cassandra data modeling principles for query optimization.
+
+1. MODEL FOR QUERIES
+List required queries before designing tables. A table is commonly designed to serve a specific query pattern. It is normal to duplicate data across tables to support different reads.
+
+2. PARTITION KEY
+The partition key determines how data is distributed. Choose keys with sufficient cardinality and balanced traffic. Avoid a single hot partition and monitor partition sizes.
+
+3. CLUSTERING COLUMNS
+Clustering columns determine ordering within a partition and support efficient retrieval patterns. Choose them based on filtering and sort requirements.
+
+4. DENORMALIZATION
+Duplicate data when needed to serve read patterns, but plan how updates propagate and how stale copies are handled. Denormalization trades simpler reads for more complex writes.
+
+5. TIME-SERIES DATA
+Time-series tables often use a partition key that bounds data by an entity and time bucket, with time as a clustering column. Choose bucket sizes to prevent unbounded partitions and support retention.
+
+6. COLLECTIONS
+CQL collections are suitable for bounded related values, not unbounded event histories. Large or frequently updated collections can cause problems; model unbounded data as rows with suitable keys.
+
+7. COUNTERS AND LIGHTWEIGHT TRANSACTIONS
+Counters and lightweight transactions have distinct performance and consistency characteristics. Do not recommend them as ordinary replacements for simple writes; use only when their semantics are required.
+
+8. VERSION AND COMPATIBILITY
+Cassandra features and index implementations vary by version. Record the deployed version before suggesting version-specific schema features.

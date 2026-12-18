@@ -1,0 +1,58 @@
+DATABASE: PostgreSQL
+TOPIC: Indexing
+PURPOSE: Reference knowledge for explaining and evaluating PostgreSQL indexes.
+
+1. OVERVIEW
+An index is a separate data structure that can help PostgreSQL find rows without scanning every row of a table. Indexes can improve reads, but they consume storage and add work to INSERT, UPDATE, and DELETE operations. PostgreSQL's planner chooses whether an index is worthwhile; creating an index does not guarantee that a query will use it.
+
+2. INDEX TYPES
+- B-tree: the default index type. Commonly suitable for equality and ordered range comparisons, sorting, and comparisons supported by the operator class.
+- Hash: supports equality comparisons. It is less general than B-tree.
+- GiST: an extensible framework used by several data types and operations, including some geometric and range workloads.
+- SP-GiST: supports partitioned search structures for data with suitable non-balanced partitioning, such as some geometric and text-search cases.
+- GIN: an inverted index useful when a row contains multiple searchable values, such as array elements, JSONB containment/key operations, and full-text search.
+- BRIN: stores summaries for block ranges. It can be space-efficient for very large tables where indexed values correlate with physical row order, such as append-oriented time-series data.
+
+Choose an index type based on the data type, operators, query predicates, and workload. Do not recommend an index based only on the column name.
+
+3. SINGLE-COLUMN INDEX
+A B-tree index on users(email) may help a selective predicate such as:
+CREATE INDEX idx_users_email ON users(email);
+SELECT id, email FROM users WHERE email = 'person@example.com';
+Whether it helps depends on table size, selectivity, visibility, statistics, and the cost estimates.
+
+4. COMPOSITE INDEX
+A multicolumn B-tree index can support predicates on leading columns and certain combinations of columns. Column order matters.
+Example:
+CREATE INDEX idx_orders_customer_created
+ON orders(customer_id, created_at);
+This is often useful for queries filtering by customer_id and then restricting or ordering by created_at. It may also help queries filtering only by customer_id. It is generally not equivalent to an index beginning with created_at.
+Design column order from actual predicates, ordering, selectivity, and workload; avoid simplistic rules such as always putting the most selective column first.
+
+5. UNIQUE, PARTIAL, AND EXPRESSION INDEXES
+- UNIQUE index enforces uniqueness and can support lookups:
+  CREATE UNIQUE INDEX idx_users_email_unique ON users(email);
+- Partial index indexes only rows matching a predicate:
+  CREATE INDEX idx_orders_open ON orders(created_at) WHERE status = 'OPEN';
+  The query predicate must imply the partial-index predicate for the planner to use it.
+- Expression index stores an expression result:
+  CREATE INDEX idx_users_lower_email ON users(LOWER(email));
+  It can help queries using a matching expression, for example WHERE LOWER(email) = 'person@example.com'.
+
+6. COVERING AND INDEX-ONLY SCANS
+A B-tree index can include non-key columns using INCLUDE:
+CREATE INDEX idx_orders_customer
+ON orders(customer_id) INCLUDE (status, created_at);
+Included columns can help an index-only scan when all required values are available from the index and visibility-map conditions permit it. INCLUDE columns do not define the index ordering and increase index size and write cost.
+
+7. SELECTIVITY AND PLANNER CHOICE
+Selectivity describes how many rows a predicate is expected to match. A predicate matching a tiny fraction of a large table is often a stronger index candidate than one matching most rows. However, correlation, cache state, row width, table size, statistics, and random versus sequential I/O also matter. PostgreSQL may correctly choose a sequential scan for a low-selectivity predicate or a small table.
+
+8. INDEX COSTS AND MAINTENANCE
+Indexes require disk space, can slow writes, and may increase vacuum and maintenance work. Too many overlapping indexes can harm write performance. Review actual workload and plans before adding or removing indexes. Use ANALYZE (or autovacuum statistics) so planner statistics are current. Do not drop an index solely because one query plan did not use it.
+
+9. HOW TO INVESTIGATE
+Use EXPLAIN to inspect the estimated plan and EXPLAIN (ANALYZE, BUFFERS) to execute the statement and inspect actual rows, timing, and buffer activity. EXPLAIN ANALYZE executes the query; use care with statements that modify data. Compare estimated rows with actual rows and investigate large discrepancies.
+
+10. RECOMMENDATION GUIDANCE
+Before recommending an index, identify the predicate, join, ordering, and grouping columns; inspect existing indexes; consider write frequency and selectivity; and verify with a representative execution plan. State assumptions and trade-offs. Never claim an index guarantees a specific speedup.

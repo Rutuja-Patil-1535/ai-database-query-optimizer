@@ -1,0 +1,39 @@
+DATABASE: PostgreSQL
+TOPIC: Execution Plans
+PURPOSE: Explain common PostgreSQL EXPLAIN plan nodes and diagnostics.
+
+1. EXPLAIN MODES
+EXPLAIN shows the planner's estimated plan without executing the statement. EXPLAIN ANALYZE executes the statement and reports actual execution measurements. BUFFERS reports buffer activity. ANALYZE can have side effects for data-modifying statements; use a safe transaction or a non-production environment when appropriate.
+
+2. COMMON SCAN NODES
+- Seq Scan: reads table pages sequentially and applies filters. It can be efficient for small tables or predicates matching many rows.
+- Index Scan: uses an index to find rows and then fetches table tuples as needed.
+- Index Only Scan: attempts to return required values from the index without heap fetches; visibility information determines whether heap visits are still needed.
+- Bitmap Index Scan and Bitmap Heap Scan: build and use a bitmap of matching tuple locations; useful for combining conditions or accessing many scattered rows.
+- Tid Scan: locates rows by tuple identifier.
+
+3. COMMON JOIN NODES
+- Nested Loop: for each outer row, searches the inner input. Often effective when the outer input is small and the inner side has a useful index.
+- Hash Join: builds a hash table from one input and probes it with the other. Often useful for larger equality joins.
+- Merge Join: joins sorted inputs using join keys. Sorting may be required unless inputs are already suitably ordered.
+
+4. OTHER NODES
+- Sort: sorts rows; inspect sort method and memory/disk behavior in ANALYZE output.
+- Aggregate / HashAggregate: computes aggregates; HashAggregate uses hashing and may spill when memory is insufficient.
+- Limit: restricts returned rows but does not guarantee all upstream work is avoided.
+- Materialize: stores an intermediate result for reuse.
+- Append / Merge Append: combines child plan results, often seen with partitioning or UNION operations.
+
+5. IMPORTANT FIELDS
+- cost=startup..total: planner cost units, not milliseconds.
+- rows: estimated output row count.
+- width: estimated average row width.
+- actual time: measured time in EXPLAIN ANALYZE.
+- loops: number of executions of a node; actual rows and time are reported per loop in relevant output.
+- Buffers: shared/local/temp buffer hits, reads, dirties, or writes.
+
+6. DIAGNOSTIC APPROACH
+Compare estimated rows with actual rows. Large estimation errors can lead to poor join or scan choices. Check filters, join conditions, loops, sort spills, buffer reads, and whether the plan matches the workload. A sequential scan is not inherently a problem. A high cost is not a direct measurement of elapsed time.
+
+7. LIMITATIONS
+Plan output depends on PostgreSQL version, settings, statistics, parameter values, and data distribution. Do not infer exact causes from a plan fragment alone. Ask for the complete plan and relevant schema/index context when necessary.

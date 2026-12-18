@@ -1,0 +1,33 @@
+DATABASE: Apache Cassandra
+TOPIC: Indexing and Query Access
+PURPOSE: Cassandra query design differs from relational database indexing.
+
+1. PRIMARY PRINCIPLE
+Cassandra is designed around queries and partition-key access. A good data model identifies the partition key and clustering columns for the queries the application must serve. It is not appropriate to assume relational-style indexes can make arbitrary queries efficient.
+
+2. PRIMARY KEY
+A primary key consists of a partition key and optional clustering columns. The partition key determines data distribution and partition location. Clustering columns define ordering within a partition and can support restrictions and ordering allowed by the data model.
+
+3. PARTITION DESIGN
+Choose partition keys that distribute data and avoid extremely large or hot partitions. Consider partition size, write distribution, and the queries used to retrieve data. A poor partition key can cause hotspots or large partitions.
+
+4. CLUSTERING COLUMNS
+Clustering columns order rows within a partition. Query restrictions generally follow the primary-key structure and clustering order. Design clustering order around common query patterns.
+
+5. SECONDARY INDEXES
+Secondary indexes can help certain queries, but they are not a universal substitute for a suitable primary key. Their behavior and performance depend on Cassandra version, index implementation, cardinality, and cluster size. Evaluate the exact version and workload before recommending them.
+
+6. SAI AND LEGACY INDEXING
+Storage-Attached Indexing (SAI) is available in supported Cassandra versions and provides indexing capabilities for selected non-primary-key columns. Older secondary-index implementations and SAI have different behavior and support. Always verify the deployed version and configuration.
+
+7. MATERIALIZED VIEWS AND DENORMALIZATION
+Cassandra data models often duplicate data into tables designed for different query patterns. Materialized views have version-specific behavior and operational considerations. Do not recommend them without checking version support and consistency implications.
+
+8. FILTERING
+ALLOW FILTERING can permit queries that scan more data than the primary-key access pattern naturally supports. It is not a general optimization. Explain the potential scan cost and prefer a query-driven table design when appropriate.
+
+9. INDEX COSTS
+Indexes add storage and maintenance overhead. They do not guarantee predictable low-latency access across a distributed cluster. Consider partition distribution, replication, consistency level, and workload.
+
+10. RECOMMENDATION GUIDANCE
+Ask for the CQL query, table definition, primary key, existing indexes, Cassandra version, and relevant tracing or diagnostics. Recommend a data-model change when the query pattern cannot be served efficiently by the current primary key.

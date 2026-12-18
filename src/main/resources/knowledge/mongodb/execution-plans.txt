@@ -1,0 +1,32 @@
+DATABASE: MongoDB
+TOPIC: Query Execution Plans
+PURPOSE: Explain common MongoDB explain stages and metrics.
+
+1. EXPLAIN
+Use db.collection.find(filter).explain("executionStats") or the appropriate aggregation explain form. Explain output varies by MongoDB version and execution engine. Include the full relevant output when diagnosing a query.
+
+2. COMMON STAGES
+- COLLSCAN: scans collection documents. It may be reasonable for small collections or queries returning a large fraction of documents.
+- IXSCAN: scans an index.
+- FETCH: retrieves full documents after index scanning when required fields are not covered.
+- SORT: performs a sort stage when an index cannot provide the requested order.
+- LIMIT: limits returned documents.
+- SHARD_MERGE / SHARDING-related stages: combine results across shards; exact names vary by version and topology.
+Stage names and nesting differ across versions and engines.
+
+3. IMPORTANT METRICS
+- nReturned: number of documents returned.
+- totalKeysExamined: index keys examined.
+- totalDocsExamined: documents examined.
+- executionTimeMillis: reported execution time for the explain run.
+- winningPlan: selected plan.
+- rejectedPlans: alternative plans considered and rejected.
+
+4. USEFUL RATIOS
+Compare examined keys/documents with nReturned. A large examined-to-returned ratio can indicate inefficient filtering or index choice, but is not conclusive by itself. A query returning many documents naturally examines many documents.
+
+5. COVERED QUERIES
+A covered query can return results from an index without fetching documents, under applicable conditions. Check whether FETCH is present and whether projection and index fields permit coverage.
+
+6. DIAGNOSTIC APPROACH
+Inspect filter, sort, projection, index definitions, collection size, data distribution, and complete winning plan. COLLSCAN is not always a defect. Do not recommend an index without considering write cost and existing indexes.

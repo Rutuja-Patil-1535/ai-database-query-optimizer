@@ -1,0 +1,21 @@
+DATABASE: MongoDB
+TOPIC: Document Data Modeling
+PURPOSE: Concepts relevant to query optimization and collection design.
+
+1. DOCUMENT MODEL
+MongoDB stores BSON documents in collections. Schema design should follow application access patterns, not simply reproduce relational tables.
+
+2. EMBEDDING
+Embedding related data can allow a single-document read and atomic update. It can cause duplication, larger documents, and more complex updates. Consider document growth and the BSON document size limit.
+
+3. REFERENCING
+References reduce duplication and can represent relationships across documents. They may require additional queries or $lookup, so evaluate read patterns and consistency needs.
+
+4. ARRAY DESIGN
+Arrays are useful for bounded related values. Unbounded arrays can grow documents and make updates or indexes expensive. Consider bucketing, subset, or separate-collection patterns for large/unbounded data.
+
+5. AGGREGATION
+Aggregation pipelines transform and combine documents. $lookup joins collections; $unwind expands arrays; $group aggregates. These stages can be resource-intensive depending on cardinality and indexes.
+
+6. SHARD KEYS
+Shard-key choice affects distribution and query targeting. Evaluate cardinality, frequency, monotonicity, write distribution, and common query predicates. Sharding is an architectural decision, not a generic query fix.

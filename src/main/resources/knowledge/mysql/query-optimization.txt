@@ -1,0 +1,33 @@
+DATABASE: MySQL
+TOPIC: Query Optimization
+PURPOSE: General techniques for reviewing MySQL SQL statements.
+
+1. MEASURE FIRST
+Use representative data and parameters. Inspect EXPLAIN and, where supported, EXPLAIN ANALYZE. Review access type, chosen key, estimated rows, filtered percentage, join order, and extra information. Do not optimize from SQL text alone.
+
+2. SELECT REQUIRED COLUMNS
+Select only columns the application needs. This reduces transfer and can make covering-index access possible. SELECT * is not always slow, but often retrieves unnecessary data.
+
+3. FILTERS AND TYPES
+Use predicates with compatible data types and avoid unnecessary transformations on indexed columns. Functions or implicit conversions can prevent efficient index access in some situations. Confirm behavior with the actual plan.
+
+4. COMPOSITE INDEXES
+Match composite index prefixes to common filter and join patterns. Equality, range, and ordering requirements interact; do not apply a universal column-order rule. Validate alternatives with EXPLAIN.
+
+5. JOINS
+Join on correct keys and check cardinality. Ensure join columns have appropriate indexes where useful. MySQL may use nested-loop-based strategies and other optimizer transformations depending on version and query. Large intermediate results can indicate poor filtering or join conditions.
+
+6. ORDER BY AND LIMIT
+A suitable index can sometimes satisfy ORDER BY and reduce sorting. LIMIT can reduce returned rows, but the server may still need to examine or sort many rows. Deep OFFSET pagination can be expensive; keyset pagination may help when stable ordered keys are available.
+
+7. SUBQUERIES AND DERIVED TABLES
+The optimizer can transform some subqueries and derived tables. Rewriting to joins or EXISTS is not automatically faster. Preserve semantics and compare execution plans and results.
+
+8. GROUP BY AND DISTINCT
+Grouping and duplicate elimination can require temporary structures or sorting. Reduce input rows when logically valid and inspect EXPLAIN output for temporary-table or sorting work.
+
+9. STATISTICS AND HINTS
+The optimizer uses statistics to estimate costs. Refresh or analyze statistics when estimates appear stale. Optimizer hints should be a last resort and tested across versions and representative data.
+
+10. SAFE PROCESS
+Preserve result semantics, compare outputs, benchmark under representative load, and describe trade-offs. Never promise a fixed speedup without measurements.

@@ -1,0 +1,33 @@
+DATABASE: MySQL
+TOPIC: Indexing
+PURPOSE: General MySQL index guidance, especially for InnoDB tables.
+
+1. OVERVIEW
+Indexes help MySQL locate rows efficiently, but consume storage and add write overhead. The optimizer chooses among access paths using statistics and cost estimates. An index may not be selected when a table is small or a predicate matches many rows.
+
+2. BTREE AND STORAGE ENGINE
+InnoDB commonly uses B-tree indexes for primary and secondary indexes. The primary key is clustered with table rows. Secondary index records include the primary-key value, so wide primary keys can increase secondary-index size. Exact behavior depends on storage engine and MySQL version.
+
+3. PRIMARY AND UNIQUE INDEXES
+A primary key uniquely identifies each row and cannot contain NULL values. A UNIQUE index enforces uniqueness subject to MySQL's NULL semantics. Define keys to reflect actual integrity requirements, not solely query speed.
+
+4. COMPOSITE INDEXES
+For an index on (customer_id, created_at), queries filtering by customer_id can often use the leftmost prefix. A query filtering only by created_at generally cannot use the same index as effectively. Design column order around common equality predicates, range predicates, ordering, and workload. Validate with EXPLAIN.
+
+5. COVERING INDEXES
+An index may cover a query when all required columns can be obtained from the index. Covering access can reduce table-row lookups, but adding many columns makes indexes larger and increases write cost.
+
+6. PREFIX AND FUNCTIONAL INDEXES
+Some string indexes can index only a prefix of a column. Prefix length and collation affect usefulness and uniqueness semantics. Functional key parts are supported in modern MySQL releases; verify version compatibility and expression matching before recommending them.
+
+7. FULLTEXT AND SPATIAL
+FULLTEXT indexes support text-search workloads for supported engines and data types. Spatial indexes support spatial data operations. They are not substitutes for ordinary B-tree indexes; choose based on query operators.
+
+8. SELECTIVITY AND STATISTICS
+An index is more likely to help selective predicates. The optimizer also considers table size, distribution, cardinality estimates, and cost. Keep statistics current and inspect the chosen access method.
+
+9. COSTS
+Indexes slow writes and use disk space. Avoid redundant or overlapping indexes without workload evidence. Review slow-query patterns and representative plans before changing indexes.
+
+10. INVESTIGATION
+Use EXPLAIN to inspect the chosen plan. EXPLAIN ANALYZE is available in modern MySQL versions and executes the statement. Be careful with data-modifying statements. Interpret output according to the exact server version.

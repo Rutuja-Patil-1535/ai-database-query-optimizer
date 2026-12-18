@@ -1,0 +1,40 @@
+DATABASE: MongoDB
+TOPIC: Indexing
+PURPOSE: Reference knowledge for MongoDB collection indexes.
+
+1. OVERVIEW
+MongoDB indexes support efficient query execution by reducing the documents that must be examined. Without a suitable index, MongoDB may perform a collection scan (COLLSCAN). Indexes consume disk and memory and add overhead to writes.
+
+2. SINGLE-FIELD INDEX
+A single-field index supports queries and sorts on one field:
+db.users.createIndex({ email: 1 })
+Ascending and descending index directions matter for compound index sort patterns, while a single-field B-tree index can often be traversed in either direction.
+
+3. COMPOUND INDEX
+A compound index stores keys in the specified field order:
+db.orders.createIndex({ customerId: 1, createdAt: -1 })
+Field order affects supported query prefixes and sort patterns. Consider equality, sort, and range requirements together. The ESR guideline (Equality, Sort, Range) is a useful design heuristic, not an absolute rule for every workload.
+
+4. MULTIKEY INDEX
+An index on an array field becomes multikey. Multikey indexes support array queries but have restrictions, especially with compound indexes and multiple array fields. Understand array shape and query operators before recommending one.
+
+5. TEXT, GEO, HASHED, AND WILDCARD
+- Text indexes support text search with language and tokenization behavior; they have limitations and may not fit every search requirement.
+- Geospatial indexes such as 2dsphere support geographic queries.
+- Hashed indexes support hashed shard-key patterns and equality-oriented access; they do not support range queries in the same way as ordered indexes.
+- Wildcard indexes can index unknown or changing fields, but targeted indexes are often more efficient for known access patterns.
+
+6. PARTIAL, SPARSE, AND UNIQUE
+Partial indexes include documents matching a filter expression. Sparse indexes omit documents missing the indexed field. Unique indexes enforce uniqueness under MongoDB's rules. Check missing-field and null semantics before recommending sparse or unique indexes.
+
+7. TTL INDEXES
+TTL indexes can automatically remove documents after a configured time. They are for data lifecycle management, not general query acceleration. Expiration is asynchronous rather than an exact real-time deletion deadline.
+
+8. COVERED QUERIES
+A query may be covered when the index contains all fields needed for matching and returning results, subject to MongoDB rules. Explain projections and multikey limitations when relevant.
+
+9. INDEX COSTS
+Indexes use resources and slow writes. Avoid creating an index for every field. Review index usage statistics and representative workload before dropping or adding indexes.
+
+10. INVESTIGATION
+Use explain("executionStats") to inspect winning plans, rejected plans, nReturned, totalKeysExamined, totalDocsExamined, and execution stages. IXSCAN indicates index scanning; COLLSCAN indicates collection scanning. Neither label alone proves good or bad performance.

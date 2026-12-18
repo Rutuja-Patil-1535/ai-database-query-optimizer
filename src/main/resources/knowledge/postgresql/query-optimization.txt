@@ -1,0 +1,33 @@
+DATABASE: PostgreSQL
+TOPIC: Query Optimization
+PURPOSE: General techniques for reviewing PostgreSQL SQL statements.
+
+1. START WITH MEASUREMENT
+Use representative parameters and data volume. Inspect EXPLAIN and, when safe, EXPLAIN (ANALYZE, BUFFERS). Compare estimated and actual row counts, loop counts, buffer reads/hits, and expensive plan nodes. Do not optimize based on SQL appearance alone.
+
+2. SELECT ONLY REQUIRED COLUMNS
+Prefer explicit columns over SELECT * when the application does not need every column. This can reduce data transfer and may enable narrower access paths. SELECT * is not automatically slow in every case.
+
+3. FILTER EARLY AND PRECISELY
+Use predicates that express the required result. Ensure comparisons use compatible data types. Avoid unnecessary casts or functions on indexed columns unless a matching expression index exists. A function on a column can prevent use of a plain index in some cases.
+
+4. JOINS
+Join on appropriate keys and ensure join conditions are correct. Check row multiplication caused by one-to-many relationships. Indexes on join columns may help, but the planner may choose hash, merge, or nested-loop joins depending on sizes and estimates. Do not assume nested loops are always bad or hash joins are always best.
+
+5. SUBQUERIES, CTEs, AND EXISTS
+Choose EXISTS when checking existence rather than retrieving matching rows, where it expresses the intended logic. CTE behavior depends on PostgreSQL version, query shape, and materialization choices; do not assume every CTE is always materialized or always inlined. Compare plans before rewriting.
+
+6. SORTING AND PAGINATION
+ORDER BY may require a sort unless a suitable access path provides the ordering. LIMIT can reduce work when the plan can stop early. Deep OFFSET pagination can become expensive because skipped rows still need to be processed. Keyset pagination can be preferable for large sequential pages when a stable ordering key is available.
+
+7. AGGREGATION
+Filter rows before aggregation when logically equivalent. Check whether grouping causes large sorts or hash aggregates. Indexes can sometimes help filtering or ordering but do not automatically eliminate aggregate work.
+
+8. DATA TYPES AND PREDICATES
+Use the correct data type for parameters. Avoid applying transformations to indexed columns unless the query and index are designed for that expression. For case-insensitive matching, consider appropriate collations, operator classes, or expression indexes after checking requirements.
+
+9. STATISTICS AND CONFIGURATION
+Planner decisions depend on statistics. ANALYZE updates statistics. Extended statistics can help with correlated columns. Configuration changes should be based on workload evidence and reviewed carefully; do not recommend arbitrary memory or cost-setting changes.
+
+10. SAFE OPTIMIZATION PROCESS
+Preserve query semantics. Compare result sets before and after rewriting. Test representative parameter values and concurrency. Report likely benefits, uncertainty, and trade-offs. Avoid promising performance improvements without measurement.

@@ -1,0 +1,33 @@
+DATABASE: MongoDB
+TOPIC: Query Optimization
+PURPOSE: Techniques for reviewing MongoDB find and aggregation workloads.
+
+1. MEASURE FIRST
+Use explain("executionStats") on representative queries. Inspect nReturned, totalKeysExamined, totalDocsExamined, executionTimeMillis, winningPlan, and rejectedPlans. Timing is affected by cache, data size, hardware, and workload; do not compare one run blindly.
+
+2. FILTERS AND INDEXES
+Create indexes that match frequent filters and sort patterns. Compound index field order matters. Use explain to determine whether the query uses IXSCAN or COLLSCAN and how many keys/documents are examined.
+
+3. PROJECTIONS
+Return only required fields to reduce network transfer and application processing. Projection alone does not guarantee a covered query; the required fields and predicates must be supported by an appropriate index and other coverage rules.
+
+4. COMPOUND INDEX DESIGN
+Consider equality, sort, and range requirements together. The ESR guideline is a starting heuristic. Validate actual filter combinations, sort direction, cardinality, and workload.
+
+5. AGGREGATION PIPELINES
+Place selective $match stages early when semantics allow, and use indexes for supported initial match and sort operations. $project can reduce document width, but moving stages can change semantics. Understand optimizer pipeline rewrites rather than assuming manual stage order is always optimal.
+
+6. AVOID UNNECESSARY DOCUMENT WORK
+Avoid unwinding or transforming large arrays when not needed. Consider schema design and precomputed summaries for repeated expensive aggregations, balancing freshness and write complexity.
+
+7. PAGINATION
+Large skip values can require scanning and discarding many results. Range-based pagination using a stable indexed field can scale better. Include a deterministic sort key to avoid inconsistent page boundaries.
+
+8. SCHEMA DESIGN
+Embedding can make related reads efficient but may duplicate data and increase document size or update complexity. Referencing can reduce duplication but may require additional queries or $lookup. Choose based on access patterns and consistency needs.
+
+9. SHARDING
+Sharding distributes data and workload but introduces routing and operational complexity. Query targeting depends on shard-key predicates. Do not recommend sharding as a first response to a slow query without evidence of scale and bottlenecks.
+
+10. SAFE PROCESS
+Preserve result semantics, test representative parameter values, inspect executionStats, and discuss read/write trade-offs. Avoid claiming a fixed speedup without benchmarking.
