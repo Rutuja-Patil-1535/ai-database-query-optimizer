@@ -1,11 +1,12 @@
 services:
+
   postgres:
     image: postgres:latest
     container_name: ai-query-optimizer-db
     environment:
       POSTGRES_DB: query_optimizer
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: rutuja
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-rutuja123}
     ports:
       - "5433:5432"
     volumes:
@@ -16,8 +17,23 @@ services:
       timeout: 5s
       retries: 10
 
+  chroma:
+    image: chromadb/chroma:1.5.3
+    container_name: ai-query-optimizer-chroma
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8000' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: ai-query-optimizer-app
     ports:
       - "8081:8081"
@@ -25,10 +41,16 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:-ThisIsAVeryLongSecretKeyForJWTSigningThatIsAtLeast256BitsLong1234}
+      # Ollama runs natively on host — use host.docker.internal to reach it
+      SPRING_AI_OLLAMA_BASE_URL: http://host.docker.internal:11434
     depends_on:
       postgres:
+        condition: service_healthy
+      chroma:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  chroma_data:
+
